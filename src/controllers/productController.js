@@ -4,7 +4,8 @@ import {
   findBySku,
   create,
   update,
-  deleteById
+  deleteById,
+  restore
 } from '../models/product.js';
 
 function successResponse(data, message = null) {
@@ -17,69 +18,55 @@ function errorResponse(error) {
   return { success: false, error: error.message };
 }
 
-export async function getProducts(req, res, next) {
-  try {
-    const filters = {
-      category: req.query.category,
-      status: req.query.status,
-      minPrice: req.query.minPrice ? Number(req.query.minPrice) : undefined,
-      maxPrice: req.query.maxPrice ? Number(req.query.maxPrice) : undefined,
-      search: req.query.search
-    };
+async function getProductsHandler(req, res) {
+  const filters = {
+    category: req.query.category,
+    status: req.query.status,
+    minPrice: req.query.minPrice ? Number(req.query.minPrice) : undefined,
+    maxPrice: req.query.maxPrice ? Number(req.query.maxPrice) : undefined,
+    inStock: req.query.inStock,
+    search: req.query.search
+  };
 
-    Object.keys(filters).forEach(key => filters[key] === undefined && delete filters[key]);
+  Object.keys(filters).forEach(key => filters[key] === undefined && delete filters[key]);
 
-    const products = findAll(filters);
-    res.json(successResponse(products));
-  } catch (err) {
-    next(err);
-  }
+  const products = findAll(filters);
+  res.json(successResponse(products));
 }
 
-export async function getProductById(req, res, next) {
-  try {
-    const product = findById(req.params.id);
-    if (!product) {
-      return res.status(404).json(errorResponse(new Error('Product not found')));
-    }
-    res.json(successResponse(product));
-  } catch (err) {
-    next(err);
+async function getProductByIdHandler(req, res) {
+  const product = findById(req.params.id);
+  if (!product) {
+    return res.status(404).json(errorResponse(new Error('Product not found')));
   }
+  res.json(successResponse(product));
 }
 
-export async function createProduct(req, res, next) {
-  try {
-    const product = create(req.body);
-    res.status(201).json(successResponse(product, 'Product created successfully'));
-  } catch (err) {
-    if (err.statusCode) {
-      return res.status(err.statusCode).json(errorResponse(err));
-    }
-    next(err);
-  }
+async function createProductHandler(req, res) {
+  const product = create(req.body);
+  res.status(201).json(successResponse(product, 'Product created successfully'));
 }
 
-export async function updateProduct(req, res, next) {
-  try {
-    const product = update(req.params.id, req.body);
-    res.json(successResponse(product, 'Product updated successfully'));
-  } catch (err) {
-    if (err.statusCode) {
-      return res.status(err.statusCode).json(errorResponse(err));
-    }
-    next(err);
-  }
+async function updateProductHandler(req, res) {
+  const product = update(req.params.id, req.body);
+  res.json(successResponse(product, 'Product updated successfully'));
 }
 
-export async function deleteProduct(req, res, next) {
-  try {
-    deleteById(req.params.id);
-    res.json(successResponse(null, 'Product deleted successfully'));
-  } catch (err) {
-    if (err.statusCode) {
-      return res.status(err.statusCode).json(errorResponse(err));
-    }
-    next(err);
-  }
+async function deleteProductHandler(req, res) {
+  deleteById(req.params.id);
+  res.json(successResponse(null, 'Product archived successfully'));
 }
+
+async function restoreProductHandler(req, res) {
+  const product = restore(req.params.id);
+  res.json(successResponse(product, 'Product restored successfully'));
+}
+
+import { catchAsync } from '../middleware/catchAsync.js';
+
+export const getProducts = catchAsync(getProductsHandler);
+export const getProductById = catchAsync(getProductByIdHandler);
+export const createProduct = catchAsync(createProductHandler);
+export const updateProduct = catchAsync(updateProductHandler);
+export const deleteProduct = catchAsync(deleteProductHandler);
+export const restoreProduct = catchAsync(restoreProductHandler);

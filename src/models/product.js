@@ -58,7 +58,7 @@ function validateProduct(data, isUpdate = false) {
 }
 
 function findAll(filters = {}) {
-  let result = Array.from(products.values());
+  let result = Array.from(products.values()).filter(p => p.archivedAt === null);
 
   if (filters.category) {
     result = result.filter(p => p.category === filters.category);
@@ -71,6 +71,10 @@ function findAll(filters = {}) {
   }
   if (filters.maxPrice !== undefined) {
     result = result.filter(p => p.price <= filters.maxPrice);
+  }
+  if (filters.inStock !== undefined) {
+    const inStock = filters.inStock === 'true' || filters.inStock === true;
+    result = result.filter(p => inStock ? p.stock > 0 : p.stock === 0);
   }
   if (filters.search) {
     const searchLower = filters.search.toLowerCase();
@@ -85,12 +89,16 @@ function findAll(filters = {}) {
 }
 
 function findById(id) {
-  return products.get(id) || null;
+  const product = products.get(id);
+  if (!product || product.archivedAt !== null) {
+    return null;
+  }
+  return product;
 }
 
 function findBySku(sku) {
   for (const product of products.values()) {
-    if (product.sku === sku) {
+    if (product.sku === sku && product.archivedAt === null) {
       return product;
     }
   }
@@ -122,7 +130,8 @@ function create(data) {
     price: Number(data.price.toFixed(2)),
     stock: data.stock || 0,
     status: data.status || 'active',
-    createdAt: now
+    createdAt: now,
+    archivedAt: null
   };
 
   products.set(product.id, product);
@@ -174,8 +183,26 @@ function deleteById(id) {
     error.statusCode = 404;
     throw error;
   }
-  products.delete(id);
+  product.archivedAt = new Date();
+  products.set(id, product);
   return true;
+}
+
+function restore(id) {
+  const product = products.get(id);
+  if (!product) {
+    const error = new Error('Product not found');
+    error.statusCode = 404;
+    throw error;
+  }
+  if (product.archivedAt === null) {
+    const error = new Error('Product is not archived');
+    error.statusCode = 400;
+    throw error;
+  }
+  product.archivedAt = null;
+  products.set(id, product);
+  return product;
 }
 
 function clearAll() {
@@ -189,6 +216,7 @@ export {
   create,
   update,
   deleteById,
+  restore,
   clearAll,
   VALID_CATEGORIES,
   VALID_STATUSES
