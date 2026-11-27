@@ -1,8 +1,8 @@
 export function errorHandler(err, req, res, next) {
   console.error('Error:', err);
 
-  if (err.name === 'ValidationError' || err.statusCode === 400) {
-    return res.status(400).json({
+  if (err.statusCode === 400 || err.statusCode === 422) {
+    return res.status(err.statusCode || 400).json({
       success: false,
       error: err.message,
       errors: err.errors || undefined

@@ -8,6 +8,7 @@ export function createApp() {
   app.use(express.json());
 
   app.use('/products', productRoutes);
+  // app.use('/mcp', createMcpRouter()); // Disabled: MCP SDK requires Node 18+
 
   app.use(notFoundHandler);
   app.use(errorHandler);
